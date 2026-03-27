@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Escala Eletronit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f3f4f6; font-family: 'Inter', sans-serif; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .btn-primary { background-color: #2563eb; color: white; transition: all 0.2s; }
+        .btn-primary:hover { background-color: #1d4fd8; }
+        .tab-active { background-color: #2563eb !important; color: white !important; }
+        
+        /* Estilo para os Chips de Seleção */
+        .chip { 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            border: 1px solid #e5e7eb;
+            user-select: none;
+        }
+        .chip-selected {
+            background-color: #2563eb;
+            color: white;
+            border-color: #1d4fd8;
+        }
+        .chip:hover:not(.chip-selected) {
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-800">⚓ Escala Eletronit ⚓</h1>
+            <p class="text-gray-600">Programação de Serviços</p>
+        </header>
+
+        <!-- Navegação -->
+        <div class="flex flex-wrap gap-2 mb-6 justify-center">
+            <button onclick="showTab('cadastro')" id="btn-tab-cadastro" class="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium transition-all">⚙️ Cadastros</button>
+            <button onclick="showTab('escala')" id="btn-tab-escala" class="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium transition-all">📅 Montar Escala</button>
+            <button onclick="showTab('resultado')" id="btn-tab-resultado" class="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium transition-all">📋 Ver Resumo</button>
+        </div>
+
+        <!-- Seção: Cadastros -->
+        <section id="tab-cadastro" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="card p-6">
+                    <h2 class="text-xl font-semibold mb-4 border-b pb-2 text-blue-700">Funcionários</h2>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="input-func" placeholder="Novo funcionário..." class="flex-1 border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addItem('funcionarios', 'input-func')" class="btn-primary px-4 py-2 rounded-lg font-bold">+</button>
+                    </div>
+                    <ul id="list-funcionarios" class="space-y-2 max-h-64 overflow-y-auto pr-2"></ul>
+                </div>
+
+                <div class="card p-6">
+                    <h2 class="text-xl font-semibold mb-4 border-b pb-2 text-blue-700">Barcos</h2>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="input-barco" placeholder="Novo barco..." class="flex-1 border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addItem('barcos', 'input-barco')" class="btn-primary px-4 py-2 rounded-lg font-bold">+</button>
+                    </div>
+                    <ul id="list-barcos" class="space-y-2 max-h-64 overflow-y-auto pr-2"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção: Montar Escala -->
+        <section id="tab-escala" class="space-y-6">
+            <div class="card p-6">
+                <div class="mb-6 bg-blue-50 p-4 rounded-lg">
+                    <label class="block text-sm font-bold text-blue-800 mb-1 uppercase tracking-wider">Data do Serviço</label>
+                    <input type="date" id="data-escala" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Seção Galpão -->
+                <div class="mb-8 border-l-4 border-amber-500 pl-4 py-4 bg-amber-50 rounded-r-xl shadow-sm">
+                    <h3 class="font-black text-amber-900 mb-4 text-xl flex items-center gap-2">
+                        <span class="bg-amber-500 text-white px-2 py-0.5 rounded text-sm font-mono">🏠</span>
+                        GALPÃO
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Selecionar Equipe (Clique para selecionar)</label>
+                            <div id="chips-galpao" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Serviços Internos</label>
+                            <textarea id="escopo-galpao" rows="2" placeholder="Ex: Organização de ferramentas..." class="w-full border rounded-lg p-2.5 bg-white shadow-sm focus:ring-2 focus:ring-amber-500 outline-none resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Equipes Dinâmicas -->
+                <div id="container-equipes" class="space-y-8 border-t pt-6"></div>
+                
+                <button onclick="gerarEscalaFinal()" class="w-full mt-10 bg-green-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-green-700 transition-all transform hover:scale-[1.01]">
+                    🚀 GERAR ESCALA PARA WHATSAPP
+                </button>
+            </div>
+        </section>
+
+        <!-- Seção: Resultado -->
+        <section id="tab-resultado" class="hidden space-y-6">
+            <div class="card p-6 border-2 border-green-500">
+                <h2 class="text-xl font-semibold mb-4 text-green-700">Escala Formatada</h2>
+                <div id="output-texto" class="bg-gray-50 p-4 rounded-lg border text-sm font-mono whitespace-pre-wrap mb-4 shadow-inner"></div>
+                <button onclick="copiarTexto()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                    COPIAR MENSAGEM
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-8 py-3 rounded-full shadow-2xl transition-all opacity-0 pointer-events-none">
+        Copiado com sucesso!
+    </div>
+
+    <script>
+        const DEFAULT_DATA = {
+            funcionarios: ["Carlos Augusto", "Barros", "Bosco", "Daniel Luiz", "Daniel Ferreira", "Jorge", "Duarte", "Carlos Alberto", "Bruno", "Fabiano", "Lucas", "Matheus", "Erik", "Rafaell", "Jonata", "Paulo", "Fernanda", "João Pedro", "Yago Amaral", "Yago Carvalho", "Beto", "Francisco", "Francis", "Henrique Cruz"],
+            barcos: ["Olivia", "Mar Limpo III", "Ace Defender", "CMM Multiplicity", "CMM Velocity", "CMM Purity", "CMM Celerity", "NC BRAVO", "NC BRISA", "Akofs WayFarer", "Akofs Santos", "Marlin Stolmen", "Seacor Nile", "Seacor Demerara", "Victória A", "SSBR", "SSAG", "Marinha Arrojado", "C AÇU", "Costa do Futuro", "Marlin Leblon", "Mar Limpo II", "Marlin Copacabana"]
+        };
+
+        let appData = JSON.parse(localStorage.getItem('escala_naval_data')) || DEFAULT_DATA;
+        
+        // Estado da Escala Atual
+        let escalaState = {
+            galpao: [],
+            equipes: [
+                { id: 0, barco: '', local: '', horario: '', escopo: '', tecnicos: [] },
+                { id: 1, barco: '', local: '', horario: '', escopo: '', tecnicos: [] },
+                { id: 2, barco: '', local: '', horario: '', escopo: '', tecnicos: [] },
+                { id: 3, barco: '', local: '', horario: '', escopo: '', tecnicos: [] },
+                { id: 4, barco: '', local: '', horario: '', escopo: '', tecnicos: [] },
+                { id: 5, barco: '', local: '', horario: '', escopo: '', tecnicos: [] }
+            ]
+        };
+
+        function init() {
+            renderListas();
+            renderEquipesUI();
+            const hoje = new Date().toISOString().split('T')[0];
+            document.getElementById('data-escala').value = hoje;
+            showTab('escala');
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('escala_naval_data', JSON.stringify(appData));
+        }
+
+        function addItem(tipo, inputId) {
+            const input = document.getElementById(inputId);
+            const val = input.value.trim();
+            if (val && !appData[tipo].includes(val)) {
+                appData[tipo].push(val);
+                appData[tipo].sort();
+                saveToStorage();
+                input.value = '';
+                renderListas();
+                renderEquipesUI();
+            }
+        }
+
+        function removeItem(tipo, index) {
+            appData[tipo].splice(index, 1);
+            saveToStorage();
+            renderListas();
+            renderEquipesUI();
+        }
+
+        function renderListas() {
+            ['funcionarios', 'barcos'].forEach(tipo => {
+                const list = document.getElementById(`list-${tipo}`);
+                list.innerHTML = appData[tipo].map((item, idx) => `
+                    <li class="flex justify-between items-center bg-gray-50 p-2 rounded border hover:bg-white transition-colors">
+                        <span class="text-gray-700">${item}</span>
+                        <button onclick="removeItem('${tipo}', ${idx})" class="text-red-400 hover:text-red-600 p-1">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </li>
+                `).join('');
+            });
+        }
+
+        function getGlobalSelecionados(excludeTeamId = null) {
+            let selecionados = [...escalaState.galpao];
+            escalaState.equipes.forEach(eq => {
+                if (eq.id !== excludeTeamId) {
+                    selecionados = [...selecionados, ...eq.tecnicos];
+                }
+            });
+            return selecionados;
+        }
+
+        function toggleTecnico(tecnico, teamId) {
+            if (teamId === 'galpao') {
+                const index = escalaState.galpao.indexOf(tecnico);
+                if (index > -1) escalaState.galpao.splice(index, 1);
+                else escalaState.galpao.push(tecnico);
+            } else {
+                const eq = escalaState.equipes.find(e => e.id === teamId);
+                const index = eq.tecnicos.indexOf(tecnico);
+                if (index > -1) eq.tecnicos.splice(index, 1);
+                else eq.tecnicos.push(tecnico);
+            }
+            renderEquipesUI();
+        }
+
+        function updateField(teamId, field, value) {
+            const eq = escalaState.equipes.find(e => e.id === teamId);
+            eq[field] = value;
+        }
+
+        function renderEquipesUI() {
+            const globalSelecionados = getGlobalSelecionados();
+            
+            // Render Chips Galpão
+            const containerGalpao = document.getElementById('chips-galpao');
+            const disponiveisGalpao = appData.funcionarios.filter(f => !globalSelecionados.includes(f) || escalaState.galpao.includes(f));
+            
+            containerGalpao.innerHTML = disponiveisGalpao.map(f => `
+                <div onclick="toggleTecnico('${f}', 'galpao')" class="chip px-3 py-1 rounded-full text-sm ${escalaState.galpao.includes(f) ? 'chip-selected' : 'bg-white text-gray-600'}">
+                    ${f}
+                </div>
+            `).join('');
+
+            // Render Equipes
+            const container = document.getElementById('container-equipes');
+            container.innerHTML = escalaState.equipes.map(eq => {
+                const globalParaEstaEquipe = getGlobalSelecionados(eq.id);
+                const disponiveisParaEquipe = appData.funcionarios.filter(f => !globalParaEstaEquipe.includes(f));
+                
+                return `
+                <div class="border-l-4 border-blue-600 pl-4 py-4 bg-gray-50 rounded-r-xl shadow-sm">
+                    <h3 class="font-black text-blue-900 mb-4 text-xl flex items-center gap-2">
+                        <span class="bg-blue-600 text-white px-2 py-0.5 rounded text-sm font-mono">${String(eq.id).padStart(2, '0')}</span>
+                        EQUIPTECH ${String(eq.id).padStart(2, '0')}
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Embarcação</label>
+                                <select onchange="updateField(${eq.id}, 'barco', this.value)" class="w-full border rounded-lg p-2.5 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="">-- Selecionar --</option>
+                                    ${appData.barcos.map(b => `<option value="${b}" ${eq.barco === b ? 'selected' : ''}>${b}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Local</label>
+                                    <input type="text" value="${eq.local}" oninput="updateField(${eq.id}, 'local', this.value)" placeholder="Ex: Porto do Açu" class="w-full border rounded-lg p-2 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Horário</label>
+                                    <input type="text" value="${eq.horario}" oninput="updateField(${eq.id}, 'horario', this.value)" placeholder="Ex: 08:00h" class="w-full border rounded-lg p-2 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Escopo</label>
+                                <textarea oninput="updateField(${eq.id}, 'escopo', this.value)" rows="2" placeholder="O que será feito?" class="w-full border rounded-lg p-2.5 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none resize-none">${eq.escopo}</textarea>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Técnicos Disponíveis (Clique para selecionar)</label>
+                            <div class="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-1">
+                                ${disponiveisParaEquipe.map(f => `
+                                    <div onclick="toggleTecnico('${f}', ${eq.id})" class="chip px-3 py-1 rounded-full text-xs ${eq.tecnicos.includes(f) ? 'chip-selected' : 'bg-white text-gray-600'}">
+                                        ${f}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function showTab(name) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`tab-${name}`).classList.remove('hidden');
+            ['cadastro', 'escala', 'resultado'].forEach(t => {
+                const btn = document.getElementById(`btn-tab-${t}`);
+                btn.classList.toggle('tab-active', t === name);
+            });
+            if(name === 'escala') renderEquipesUI();
+        }
+
+        function gerarEscalaFinal() {
+            const dataVal = document.getElementById('data-escala').value;
+            if(!dataVal) return alert("Selecione a data!");
+
+            const d = new Date(dataVal + 'T00:00:00');
+            const dataFmt = d.toLocaleDateString('pt-BR');
+            const diaSemana = d.toLocaleDateString('pt-BR', { weekday: 'long' }).toUpperCase();
+
+            let txt = `🗓️ *PROGRAMAÇÃO - ${dataFmt}*\n🗓️ ${diaSemana}\n━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let temConteudo = false;
+
+            // Galpão
+            const eGalpao = document.getElementById('escopo-galpao').value.trim();
+            if(escalaState.galpao.length || eGalpao) {
+                temConteudo = true;
+                txt += `🏠 *GALPÃO*\n👥 *Equipe:* ${escalaState.galpao.join(', ') || "_"}\n${eGalpao ? '📝 *Serviços:* ' + eGalpao + '\n' : ''}\n`;
+            }
+
+            // Equipes
+            escalaState.equipes.forEach(eq => {
+                if(eq.barco || eq.tecnicos.length || eq.escopo) {
+                    temConteudo = true;
+                    
+                    // Formata o cabeçalho da equipe com local e hora ao lado
+                    let headerExtras = "";
+                    if(eq.local || eq.horario) {
+                        headerExtras = " - " + [eq.local, eq.horario].filter(Boolean).join(" - ");
+                    }
+
+                    txt += `🛠️ *EQUIPTECH ${String(eq.id).padStart(2, '0')}${headerExtras}*\n⛴️ *Barco:* ${eq.barco || "_"}\n👥 *Equipe:* ${eq.tecnicos.join(', ') || "_"}\n${eq.escopo ? '📝 *Escopo:* ' + eq.escopo + '\n' : ''}\n`;
+                }
+            });
+
+            if(!temConteudo) return alert("Preencha ao menos uma equipe!");
+
+            // Seção de Dispensados: Agora vazia para preenchimento manual posterior
+            txt += `━━━━━━━━━━━━━━━━━━━━\n *DISPENSADOS:* `;
+            
+            document.getElementById('output-texto').textContent = txt;
+            showTab('resultado');
+        }
+
+        function copiarTexto() {
+            const el = document.getElementById('output-texto');
+            const range = document.createRange();
+            range.selectNode(el);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand("copy");
+            window.getSelection().removeAllRanges();
+
+            const toast = document.getElementById('toast');
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 2000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
